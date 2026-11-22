@@ -1,0 +1,6 @@
+@Ecomesh_HostAddress = http://localhost:5262
+
+GET {{Ecomesh_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

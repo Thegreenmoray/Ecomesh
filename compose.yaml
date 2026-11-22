@@ -1,0 +1,7 @@
+﻿services:
+  ecomesh:
+    image: ecomesh
+    build:
+      context: .
+      dockerfile: Ecomesh/Dockerfile
+
