@@ -2,11 +2,11 @@
 // used to comutate for processes to send to the server
 public record TelemetryPacket
 {
-   public string Id;
-   float temperature; //Celsius
-   float humidity;
-   float pressure;
-   float Pm25; //
-   DateTime timestamp;
+   public string Id{ get; set; }
+   float temperature{ get; set; } //Celsius
+   float humidity{ get; set; }
+   float pressure{ get; set; }
+   float Pm25 { get; set; }
+   public DateTime timestamp{ get; set; }
     
 }

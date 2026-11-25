@@ -27,8 +27,8 @@ public class CorrelationIdmanager
                context.Response.Headers["X-Correlation-Id"] = xCorrelationId;
                return Task.CompletedTask;
            });
-           
-        
+
+           System.Console.WriteLine("Went throgh");   
         //if a request is unauthorized, cut it off.
         await _next(context);
     }

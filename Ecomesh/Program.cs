@@ -10,38 +10,41 @@ public class Program
         builder.Services.AddAuthorization();
 
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-        builder.Services.AddOpenApi();
+        builder.Services.AddEndpointsApiExplorer();
+        builder.Services.AddSwaggerGen();
 
         var app = builder.Build();
 
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
         {
-            app.MapOpenApi();
+            app.UseSwagger();   // Serves the generated OpenAPI JSON
+            app.UseSwaggerUI(); // Serves the interactive web UI
         }
-
+        app.UseMiddleware<Middleware.CorrelationIdmanager>();
         app.UseHttpsRedirection();
-
+        
         app.UseAuthorization();
-
-        var summaries = new[]
-        {
-            "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-        };
-
-        app.MapGet("/weatherforecast", (HttpContext httpContext) =>
+        // High-throughput Ingestion Endpoint
+        //add async
+        app.MapPost("/api/telemetry",  (Model.TelemetryPacket packet, ILogger<Program> logger) =>
             {
-                var forecast = Enumerable.Range(1, 5).Select(index =>
-                        new WeatherForecast
-                        {
-                            Date = DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                            TemperatureC = Random.Shared.Next(-20, 55),
-                            Summary = summaries[Random.Shared.Next(summaries.Length)]
-                        })
-                    .ToArray();
-                return forecast;
+                // Basic validation guard
+                if (string.IsNullOrWhiteSpace(packet.Id))
+                {
+                    return Results.BadRequest(new { error = "Id is required." });
+                }
+
+                // Log ingestion (simulating pushing to a buffer/queue later)
+                logger.LogInformation("Ingested telemetry for Sensor {SensorId} at {Time}", packet.Id,
+                    packet.timestamp);
+
+                // Return Accepted (202) since high-throughput ingestion typically decouples write from response
+                return Results.Accepted(string.Empty, new { status = "Queued", packet.Id });
             })
-            .WithName("GetWeatherForecast");
+            .WithName("IngestTelemetry");
+           // .WithOpenApi();
+        
 
         app.Run();
     }
