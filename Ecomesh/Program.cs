@@ -1,7 +1,11 @@
+using Ecomesh.Middleware;
+
 namespace Ecomesh;
 
 public class Program
 {
+
+ 
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +16,7 @@ public class Program
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
+        builder.Services.AddSingleton<RateLimiter>();
 
         var app = builder.Build();
 
@@ -36,6 +41,9 @@ public class Program
                 }
 
                 // Log ingestion (simulating pushing to a buffer/queue later)
+                //example purposes
+               
+                
                 logger.LogInformation("Ingested telemetry for Sensor {SensorId} at {Time}", packet.Id,
                     packet.timestamp);
 

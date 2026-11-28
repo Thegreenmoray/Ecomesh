@@ -2,10 +2,13 @@
 
 namespace Ecomesh.Middleware;
 
-public class CorrelationIdmanager
+//is a singleton
+public sealed class CorrelationIdmanager
 
 {
-   private readonly RequestDelegate _next;
+ 
+    
+    private readonly RequestDelegate _next;
    
    
    public CorrelationIdmanager(RequestDelegate next)
@@ -28,7 +31,7 @@ public class CorrelationIdmanager
                return Task.CompletedTask;
            });
 
-           System.Console.WriteLine("Went throgh");   
+           //System.Console.WriteLine("Went throgh");   
         //if a request is unauthorized, cut it off.
         await _next(context);
     }
