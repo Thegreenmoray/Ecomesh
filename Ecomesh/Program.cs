@@ -32,7 +32,7 @@ public class Program
         app.UseAuthorization();
         // High-throughput Ingestion Endpoint
         //add async
-        app.MapPost("/api/telemetry",  (Model.TelemetryPacket packet, ILogger<Program> logger) =>
+        app.MapPost("/api/telemetry", (Model.TelemetryPacket packet, ILogger<Program> logger) =>
             {
                 // Basic validation guard
                 if (string.IsNullOrWhiteSpace(packet.Id))
@@ -42,8 +42,8 @@ public class Program
 
                 // Log ingestion (simulating pushing to a buffer/queue later)
                 //example purposes
-               
-                
+
+
                 logger.LogInformation("Ingested telemetry for Sensor {SensorId} at {Time}", packet.Id,
                     packet.timestamp);
 
@@ -51,7 +51,6 @@ public class Program
                 return Results.Accepted(string.Empty, new { status = "Queued", packet.Id });
             })
             .WithName("IngestTelemetry");
-           // .WithOpenApi();
         
 
         app.Run();
