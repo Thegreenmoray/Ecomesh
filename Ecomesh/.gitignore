@@ -11,3 +11,4 @@ obj/
 .env
 .env.*
 appsettings.*.local.json
+Traffic_file
