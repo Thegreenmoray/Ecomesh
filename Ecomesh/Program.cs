@@ -4,10 +4,20 @@ namespace Ecomesh;
 
 public class Program
 {
+static RateLimiter rateLimiter =new RateLimiter(10,1);
 
- 
+private static async Task tokenrefill()
+{
+    while (true)
+    {
+        rateLimiter.refill();
+        await Task.Delay(1000);
+    }
+}
+
     public static void Main(string[] args)
     {
+        
         var builder = WebApplication.CreateBuilder(args);
 
         // Add services to the container.
@@ -16,10 +26,11 @@ public class Program
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
-        builder.Services.AddSingleton<RateLimiter>();
+        //later, just ensure the bucket is working for now
+        //builder.Services.AddSingleton<RateLimiter>();
 
         var app = builder.Build();
-
+        
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())
         {
@@ -31,13 +42,18 @@ public class Program
         
         app.UseAuthorization();
         // High-throughput Ingestion Endpoint
-        //add async
-        app.MapPost("/api/telemetry",  (Model.TelemetryPacket packet, ILogger<Program> logger) =>
+        //add async later
+        app.MapPost("/api/telemetry", (Model.TelemetryPacket packet, ILogger<Program> logger) =>
             {
                 // Basic validation guard
                 if (string.IsNullOrWhiteSpace(packet.Id))
                 {
                     return Results.BadRequest(new { error = "Id is required." });
+                }
+                
+                if (!rateLimiter.canacceptrequest())
+                {
+                    return Results.StatusCode(StatusCodes.Status429TooManyRequests);
                 }
 
                 // Log ingestion (simulating pushing to a buffer/queue later)
@@ -53,7 +69,7 @@ public class Program
             .WithName("IngestTelemetry");
            // .WithOpenApi();
         
-
+        Task.Run(tokenrefill);
         app.Run();
     }
 }
