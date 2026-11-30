@@ -18,9 +18,9 @@ public  class RateLimiter
         
     }
 // switch to lazy math later
-    public int refill()
+    public void refill()
     {
-        return Math.Min(currenttokens+1, maxtokens);
+        currenttokens=Math.Min(currenttokens+1, maxtokens);
     }
 
     public bool canacceptrequest()
