@@ -4,18 +4,7 @@ namespace Ecomesh;
 
 public class Program
 {
-static RateLimiter rateLimiter =new RateLimiter(10,1);
-
-private static async Task tokenrefill()
-{
-    while (true)
-    {
-        rateLimiter.refill();
-        await Task.Delay(1000);
-
-    }
-}
-
+    
     public static void Main(string[] args)
     {
         
@@ -52,10 +41,7 @@ private static async Task tokenrefill()
                     return Results.BadRequest(new { error = "Id is required." });
                 }
                 
-                if (!rateLimiter.canacceptrequest())
-                {
-                    return Results.StatusCode(StatusCodes.Status429TooManyRequests);
-                }
+               
 
                 // Log ingestion (simulating pushing to a buffer/queue later)
                 //example purposes
@@ -70,7 +56,6 @@ private static async Task tokenrefill()
             .WithName("IngestTelemetry");
            // .WithOpenApi();
         
-        Task.Run(tokenrefill);
         app.Run();
     }
 }

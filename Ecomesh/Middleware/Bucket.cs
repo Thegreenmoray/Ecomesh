@@ -7,8 +7,10 @@ public class Bucket
     private double currenttokens{set;get;}
     private double regenrate{set;get;}
     
+    private readonly Lock _balanceLock = new();
+    
     private TimeSpan time{set;get;}
-
+    //There's more.
     public Bucket(double maxtokens, double regenrate)
     {
         this.maxtokens = maxtokens;
@@ -16,21 +18,28 @@ public class Bucket
         this.regenrate = regenrate;
         
     }
-// switch to lazy math later
-    private double refill()
+// Ironically, despite being called "lazy", this makes the system more effective.
+    private double refill(TimeSpan timeSpan)
     {
-       return Math.Min(currenttokens, maxtokens);
+       double timediff = Math.Max(0, timeSpan.TotalSeconds - time.TotalSeconds);
+       return Math.Min(currenttokens+(timediff*regenrate), maxtokens);
     }
 
-    private bool canacceptrequest(TimeSpan timeSpan)
+    internal bool canacceptrequest(TimeSpan timeSpan)
     {
-        if (currenttokens > 0)
+        lock (_balanceLock)
         {
-            currenttokens--;
+            currenttokens = refill(timeSpan);
             time = timeSpan;
-            return true;
+            if (currenttokens >= 1.0)
+            {
+                currenttokens-=1.0;
+                
+                return true;
+            }
+
+            return false;
         }
-        return false;}
-    //ok the obvious ones are out of the way.
-    //theres more.
+    }
+
 }
