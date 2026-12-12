@@ -1,20 +1,22 @@
 ﻿namespace Ecomesh.Middleware;
-
+//soon to be deprecated
+//probably still find a way to sneak in those quotes though.
 public class Bucket
 {
+    
     //This is a Bucket
-    private double maxtokens;
+    private  readonly double maxtokens;
     private double currenttokens{set;get;}
-    private double regenrate{set;get;}
+    private readonly double regenrate;
     
     private readonly Lock _balanceLock = new();
     
     private TimeSpan time{set;get;}
     //There's more.
-    public Bucket(double maxtokens, double regenrate)
+    public Bucket(double maxtokens, double regenrate,double token)
     {
         this.maxtokens = maxtokens;
-        currenttokens = maxtokens;
+        currenttokens = token;
         this.regenrate = regenrate;
         
     }

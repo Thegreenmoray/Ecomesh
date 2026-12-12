@@ -1,5 +1,5 @@
 using Ecomesh.Middleware;
-
+using StackExchange.Redis;
 namespace Ecomesh;
 
 public class Program
@@ -16,9 +16,19 @@ public class Program
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
-        //later, just ensure the bucket is working for now
+        //later, just ensure the bucket is working for now. DONE
         //builder.Services.AddSingleton<RateLimiter>();
 
+        
+        //redis init
+        var redisConnectionString = builder.Configuration.GetConnectionString("Redis") 
+                                    ?? throw new InvalidOperationException("Redis connection string is missing.");
+
+        builder.Services.AddSingleton<IConnectionMultiplexer>(
+            ConnectionMultiplexer.Connect(redisConnectionString)
+        );
+        
+        
         var app = builder.Build();
         
         // Configure the HTTP request pipeline.
