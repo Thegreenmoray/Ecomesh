@@ -1,9 +1,9 @@
 ﻿services:
-  ecomesh:
-    image: ecomesh
-    build:
-      context: .
-      dockerfile: Ecomesh/Dockerfile
+ # ecomesh:
+  #  image: ecomesh
+  #  build:
+  #    context: .
+  #    dockerfile: Ecomesh/Dockerfile
   redis:
     image: redis:latest
     container_name: ecomesh_redis

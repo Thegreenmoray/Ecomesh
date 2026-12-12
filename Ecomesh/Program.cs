@@ -16,8 +16,7 @@ public class Program
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
-        //later, just ensure the bucket is working for now. DONE
-        //builder.Services.AddSingleton<RateLimiter>();
+        
 
         
         //redis init
@@ -27,7 +26,8 @@ public class Program
         builder.Services.AddSingleton<IConnectionMultiplexer>(
             ConnectionMultiplexer.Connect(redisConnectionString)
         );
-        
+        //later, just ensure the bucket is working for now. DONE
+        builder.Services.AddSingleton<RateLimiter>();
         
         var app = builder.Build();
         
@@ -37,6 +37,32 @@ public class Program
             app.UseSwagger();   // Serves the generated OpenAPI JSON
             app.UseSwaggerUI(); // Serves the interactive web UI
         }
+        
+        
+        
+        app.Use(async (HttpContext context, RequestDelegate next) =>
+        {
+            var limiter = context.RequestServices.GetRequiredService<RateLimiter>();
+    
+            // Identify the client (e.g., by IP address, or User.Identity?.Name)
+            string clientId = context.Request.Headers["X-Node-Id"].FirstOrDefault()
+                ??context.Connection.RemoteIpAddress?.ToString() ??"unknown";
+
+            // Example: 10 max tokens, refilling at 2 tokens per second
+            bool allowed = await limiter.Canopen(clientId, capacity: 10, refillRatePerSecond: 2.0);
+
+            if (!allowed)
+            {
+                context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                await context.Response.WriteAsync("Too many requests. Please slow down.");
+                return;
+            }
+
+            await next(context);
+        });
+        
+        
+        
         app.UseMiddleware<Middleware.CorrelationIdmanager>();
         app.UseHttpsRedirection();
         
