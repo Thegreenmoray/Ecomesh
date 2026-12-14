@@ -1,21 +1,10 @@
 using Ecomesh.Middleware;
-
+using StackExchange.Redis;
 namespace Ecomesh;
 
 public class Program
 {
-static RateLimiter rateLimiter =new RateLimiter(10,1);
-
-private static async Task tokenrefill()
-{
-    while (true)
-    {
-        rateLimiter.refill();
-        await Task.Delay(1000);
-
-    }
-}
-
+    
     public static void Main(string[] args)
     {
         
@@ -27,9 +16,19 @@ private static async Task tokenrefill()
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
-        //later, just ensure the bucket is working for now
-        //builder.Services.AddSingleton<RateLimiter>();
+        
 
+        
+        //redis init
+        var redisConnectionString = builder.Configuration.GetConnectionString("Redis") 
+                                    ?? throw new InvalidOperationException("Redis connection string is missing.");
+
+        builder.Services.AddSingleton<IConnectionMultiplexer>(
+            ConnectionMultiplexer.Connect(redisConnectionString)
+        );
+        //later, just ensure the bucket is working for now. DONE
+        builder.Services.AddSingleton<RateLimiter>();
+        
         var app = builder.Build();
         
         // Configure the HTTP request pipeline.
@@ -38,6 +37,32 @@ private static async Task tokenrefill()
             app.UseSwagger();   // Serves the generated OpenAPI JSON
             app.UseSwaggerUI(); // Serves the interactive web UI
         }
+        
+        
+        
+        app.Use(async (HttpContext context, RequestDelegate next) =>
+        {
+            var limiter = context.RequestServices.GetRequiredService<RateLimiter>();
+    
+            // Identify the client (e.g., by IP address, or User.Identity?.Name)
+            string clientId = context.Request.Headers["X-Node-Id"].FirstOrDefault()
+                ??context.Connection.RemoteIpAddress?.ToString() ??"unknown";
+
+            // Example: 10 max tokens, refilling at 2 tokens per second
+            bool allowed = await limiter.Canopen(clientId, capacity: 10, refillRatePerSecond: 2.0);
+
+            if (!allowed)
+            {
+                context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                await context.Response.WriteAsync("Too many requests. Please slow down.");
+                return;
+            }
+
+            await next(context);
+        });
+        
+        
+        
         app.UseMiddleware<Middleware.CorrelationIdmanager>();
         app.UseHttpsRedirection();
         
@@ -52,10 +77,7 @@ private static async Task tokenrefill()
                     return Results.BadRequest(new { error = "Id is required." });
                 }
                 
-                if (!rateLimiter.canacceptrequest())
-                {
-                    return Results.StatusCode(StatusCodes.Status429TooManyRequests);
-                }
+               
 
                 // Log ingestion (simulating pushing to a buffer/queue later)
                 //example purposes
@@ -70,7 +92,6 @@ private static async Task tokenrefill()
             .WithName("IngestTelemetry");
            // .WithOpenApi();
         
-        Task.Run(tokenrefill);
         app.Run();
     }
 }
