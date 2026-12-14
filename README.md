@@ -16,10 +16,9 @@ EcoMesh focuses on lightweight ingestion and traffic control:
 ### Currently Implemented
 - **Telemetry Endpoint (`POST /api/telemetry`):** Accepts JSON telemetry packets (`Id`, sensor readings, and `Timestamp`), runs basic payload validation, and returns `202 Accepted` when permitted.
 - **Correlation ID Middleware:** Ensures requests carry an `X-Correlation-Id` for easier debugging and log correlation.
-- **Rate Limiter & Refill Loop:** Tracks available tokens and refills capacity on a background interval, returning `429` when no tokens remain.
+- **Rate Limiter & Refill Loop:** Tracks available tokens and refills capacity on a background interval, returning `429` when no tokens remain.                              - **Redis Cache:** Decentralized/Individualized Token Buckets per connection, with a Redis database and lazy math for buckets.
 
 ### Planned / In Progress
-- Decentralized/Individualized Token Buckets per connection, with a Redis database and lazy math for buckets.
 - Buffering or queuing ingested telemetry packets for asynchronous downstream processing.
 - Full dependency injection (`Singleton`) registration and graceful shutdown cancellation for background tasks.
 - Expanded load-testing and deployment configurations.
