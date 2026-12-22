@@ -2,8 +2,13 @@
 
 namespace Ecomesh.Middleware;
 
+public interface IRateLimiter
+{
+  Task<bool> Canopen(string telemid, int capacity, double refillRatePerSecond);
+}
+
 //will be sealed later
-public sealed class RateLimiter(IConnectionMultiplexer redis)
+public sealed class RateLimiter(IConnectionMultiplexer redis) : IRateLimiter
 { 
   private readonly IDatabase _db = redis.GetDatabase();
   private readonly string LuaScript= """

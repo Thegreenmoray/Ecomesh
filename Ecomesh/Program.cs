@@ -7,7 +7,13 @@ public class Program
     
     public static void Main(string[] args)
     {
-        
+        CreateApp(args).Run();
+    }
+
+    public static WebApplication CreateApp(
+        string[] args,
+        Action<WebApplicationBuilder>? configureBuilder = null)
+    {
         var builder = WebApplication.CreateBuilder(args);
 
         // Add services to the container.
@@ -17,17 +23,17 @@ public class Program
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
         
-
-        
         //redis init
         var redisConnectionString = builder.Configuration.GetConnectionString("Redis") 
                                     ?? throw new InvalidOperationException("Redis connection string is missing.");
 
         builder.Services.AddSingleton<IConnectionMultiplexer>(
-            ConnectionMultiplexer.Connect(redisConnectionString)
+            _ => ConnectionMultiplexer.Connect(redisConnectionString)
         );
         //later, just ensure the bucket is working for now. DONE
-        builder.Services.AddSingleton<RateLimiter>();
+        builder.Services.AddSingleton<IRateLimiter, RateLimiter>();
+
+        configureBuilder?.Invoke(builder);
         
         var app = builder.Build();
         
@@ -42,7 +48,7 @@ public class Program
         
         app.Use(async (HttpContext context, RequestDelegate next) =>
         {
-            var limiter = context.RequestServices.GetRequiredService<RateLimiter>();
+            var limiter = context.RequestServices.GetRequiredService<IRateLimiter>();
     
             // Identify the client (e.g., by IP address, or User.Identity?.Name)
             string clientId = context.Request.Headers["X-Node-Id"].FirstOrDefault()
@@ -92,6 +98,6 @@ public class Program
             .WithName("IngestTelemetry");
            // .WithOpenApi();
         
-        app.Run();
+        return app;
     }
 }
